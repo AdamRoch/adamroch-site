@@ -1,0 +1,241 @@
+---
+import { render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { SITE } from '../../data/site';
+import { TRACK_LABELS } from '../../data/tracks';
+import { getPublishedWriting, formatPostDate, estimateReadingTime, type WritingEntry } from '../../lib/writing';
+
+export async function getStaticPaths() {
+  const posts = await getPublishedWriting();
+  return posts.map((entry, idx) => ({
+    params: { slug: entry.id },
+    props: {
+      entry,
+      prev: posts[idx + 1] ?? null,
+      next: posts[idx - 1] ?? null,
+    },
+  }));
+}
+
+interface Props {
+  entry: WritingEntry;
+  prev: WritingEntry | null;
+  next: WritingEntry | null;
+}
+
+const { entry, prev, next } = Astro.props;
+const { Content } = await render(entry);
+const topicLabel = TRACK_LABELS[entry.data.topic] ?? entry.data.topic;
+const readTime = estimateReadingTime(entry.body);
+---
+
+<BaseLayout
+  title={`${entry.data.title} · ${SITE.name}`}
+  description={entry.data.summary}
+  ogType="article"
+  publishedAt={entry.data.publishedAt}
+>
+  <article class="article">
+    <div class="container">
+      <header class="art-head">
+        <a class="mono art-back" href="/writing/">← All writing</a>
+
+        <div class="art-meta mono">
+          <a class="art-topic" href={`/writing/?topic=${entry.data.topic}`}>{topicLabel}</a>
+          <span aria-hidden="true">·</span>
+          <time datetime={entry.data.publishedAt.toISOString()}>{formatPostDate(entry.data.publishedAt)}</time>
+          <span aria-hidden="true">·</span>
+          <span>{readTime}</span>
+          {entry.data.draft && <span class="draft-badge">DRAFT</span>}
+        </div>
+
+        <h1 class="art-title serif">{entry.data.title}</h1>
+        <p class="art-summary">{entry.data.summary}</p>
+
+        {entry.data.tags.length > 0 && (
+          <ul class="art-tags" aria-label="Tags">
+            {entry.data.tags.map((tag) => (
+              <li class="mono art-tag">{tag}</li>
+            ))}
+          </ul>
+        )}
+
+        {entry.data.cover && (
+          <figure class="art-cover">
+            <img src={entry.data.cover} alt={entry.data.coverAlt ?? entry.data.title} decoding="async" />
+          </figure>
+        )}
+      </header>
+
+      <div class="prose art-body">
+        <Content />
+      </div>
+
+      <nav class="art-nav" aria-label="Post navigation">
+        {prev ? (
+          <a class="art-nav-link" href={`/writing/${prev.id}/`}>
+            <span class="mono art-nav-dir">← Older</span>
+            <span class="art-nav-title">{prev.data.title}</span>
+          </a>
+        ) : (
+          <span />
+        )}
+        {next ? (
+          <a class="art-nav-link art-nav-next" href={`/writing/${next.id}/`}>
+            <span class="mono art-nav-dir">Newer →</span>
+            <span class="art-nav-title">{next.data.title}</span>
+          </a>
+        ) : (
+          <span />
+        )}
+      </nav>
+    </div>
+  </article>
+</BaseLayout>
+
+<style>
+  .article {
+    padding-top: clamp(2.5rem, 6vh, 4.25rem);
+  }
+
+  .art-head {
+    max-width: var(--prose-w);
+    padding-bottom: 2rem;
+    border-bottom: 1px solid var(--hairline);
+  }
+
+  .art-back {
+    display: inline-block;
+    color: var(--mute);
+    text-decoration: none;
+    margin-bottom: 1.75rem;
+    transition: color var(--dur-fast) var(--ease-ui);
+  }
+
+  .art-back:hover {
+    color: var(--ink);
+  }
+
+  .art-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.65rem;
+    color: var(--mute);
+  }
+
+  .art-topic {
+    color: var(--gold);
+    text-decoration: none;
+  }
+
+  .art-topic:hover {
+    text-decoration: underline;
+  }
+
+  .draft-badge {
+    padding: 0.16rem 0.4rem;
+    border: 1px solid var(--status-warn);
+    border-radius: var(--radius-sm);
+    color: var(--status-warn);
+    font-size: 0.65rem;
+  }
+
+  .art-title {
+    margin-top: 0.9rem;
+    font-size: clamp(2.4rem, 1.55rem + 2.75vw, 4rem);
+    line-height: 1.04;
+    color: var(--ink);
+  }
+
+  .art-summary {
+    margin-top: 1rem;
+    font-size: var(--text-lg);
+    color: var(--ink-soft);
+    line-height: 1.55;
+  }
+
+  .art-tags {
+    list-style: none;
+    margin: 1.25rem 0 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+  }
+
+  .art-tag {
+    padding: 0.25rem 0.65rem;
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-pill);
+    background: var(--surface);
+    color: var(--mute);
+    font-size: 0.6875rem;
+  }
+
+  .art-cover {
+    margin-top: 1.75rem;
+    border: 1px solid var(--hairline-strong);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+  }
+
+  .art-cover img {
+    width: 100%;
+    height: auto;
+  }
+
+  .art-body {
+    margin-top: 2.25rem;
+  }
+
+  .art-nav {
+    margin-top: 3.5rem;
+    padding-top: 1.75rem;
+    border-top: 1px solid var(--hairline);
+    max-width: var(--prose-w);
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.25rem;
+  }
+
+  .art-nav-link {
+    display: grid;
+    gap: 0.35rem;
+    text-decoration: none;
+    padding: 1.1rem 1.2rem;
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-md);
+    background: var(--surface);
+    transition: border-color var(--dur-fast) var(--ease-ui), background-color var(--dur-fast) var(--ease-ui);
+  }
+
+  .art-nav-link:hover {
+    border-color: var(--hairline-bright);
+    background: var(--surface-2);
+  }
+
+  .art-nav-next {
+    text-align: right;
+  }
+
+  .art-nav-dir {
+    color: var(--mute);
+  }
+
+  .art-nav-title {
+    color: var(--ink);
+    font-weight: 500;
+    font-size: 0.95rem;
+  }
+
+  @media (max-width: 640px) {
+    .art-nav {
+      grid-template-columns: 1fr;
+    }
+
+    .art-nav-next {
+      text-align: left;
+    }
+  }
+</style>

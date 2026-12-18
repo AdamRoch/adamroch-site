@@ -1,0 +1,360 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { SITE } from '../../data/site';
+import { TRACKS, TRACK_LABELS } from '../../data/tracks';
+import { getPublishedWriting, formatPostDate, estimateReadingTime } from '../../lib/writing';
+
+const posts = await getPublishedWriting();
+const topics = [
+  { slug: 'all', label: 'All' },
+  { slug: 'lora', label: 'LoRA Runs' },
+  { slug: 'skywatch-lake', label: 'Skywatch Lake' },
+  { slug: 'ann', label: 'Ann' },
+  { slug: 'engineering', label: 'Engineering' },
+];
+---
+
+<BaseLayout
+  title={`Writing · ${SITE.name}`}
+  description="Notes, run logs, and devlogs on LoRA fine-tuning, Skywatch Lake, Ann, and backend engineering."
+  noindex={posts.length === 0}
+>
+  <section class="writing-head">
+    <div class="container">
+      <div class="head-row">
+        <div>
+          <h1 class="w-title serif">Writing</h1>
+          <p class="w-lede">
+            LoRA runs, Skywatch Lake devlogs, Ann architecture, and backend notes.
+          </p>
+        </div>
+        <a class="btn btn-line btn-sm" href="/rss.xml">RSS Feed ↗</a>
+      </div>
+
+      <div class="filter-bar" role="tablist" aria-label="Filter posts by topic">
+        {topics.map((t) => {
+          const count = t.slug === 'all' ? posts.length : posts.filter((p) => p.data.topic === t.slug).length;
+          return (
+            <button
+              type="button"
+              class="filter-chip mono"
+              role="tab"
+              aria-selected={t.slug === 'all' ? 'true' : 'false'}
+              data-topic-filter={t.slug}
+            >
+              <span>{t.label}</span>
+              <span class="chip-count">{count}</span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  </section>
+
+  <section class="writing-body">
+    <div class="container">
+      {posts.length > 0 ? (
+        <ul class="w-list" data-post-list>
+          {posts.map((post) => (
+            <li data-post-item data-topic={post.data.topic}>
+              <a class="w-row" href={`/writing/${post.id}/`}>
+                <span class="mono w-date">{formatPostDate(post.data.publishedAt)}</span>
+                <span class="w-main">
+                  <span class="w-post-title">
+                    {post.data.title}
+                    {post.data.draft && <span class="mono draft-badge">DRAFT</span>}
+                  </span>
+                  <span class="w-post-summary">{post.data.summary}</span>
+                </span>
+                <span class="mono w-meta">
+                  <span>{TRACK_LABELS[post.data.topic] ?? post.data.topic}</span>
+                  <span>{estimateReadingTime(post.body)}</span>
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+
+      <div class="w-empty" data-empty-state hidden={posts.length > 0}>
+        <p class="mono empty-kicker" data-empty-kicker>
+          {posts.length === 0 ? 'NO ENTRIES PUBLISHED YET' : 'NO MATCHING ENTRIES'}
+        </p>
+        <p class="empty-copy" data-empty-copy>
+          Write-ups on LoRA runs, Skywatch Lake, and Ann will land here as they are ready.
+        </p>
+
+        <div class="empty-tracks">
+          {TRACKS.map((track) => (
+            <div class="et-item">
+              <p class="mono et-tag">{track.numeral} · {track.tag}</p>
+              <h2 class="et-name serif">{track.name}</h2>
+              <p class="et-summary">{track.summary}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .writing-head {
+    padding-top: clamp(3rem, 7vh, 4.75rem);
+    padding-bottom: 2rem;
+    border-bottom: 1px solid var(--hairline);
+  }
+
+  .head-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1.25rem 2rem;
+  }
+
+  .w-title {
+    font-size: var(--text-hero);
+    line-height: 1;
+    color: var(--ink);
+  }
+
+  .w-lede {
+    margin-top: 0.8rem;
+    max-width: 66ch;
+    color: var(--ink-soft);
+  }
+
+  .filter-bar {
+    margin-top: 2rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .filter-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.48rem 0.9rem;
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-pill);
+    background: var(--surface);
+    color: var(--mute);
+    cursor: pointer;
+    transition:
+      border-color var(--dur-fast) var(--ease-ui),
+      color var(--dur-fast) var(--ease-ui),
+      background-color var(--dur-fast) var(--ease-ui);
+  }
+
+  .filter-chip:hover {
+    border-color: var(--hairline-strong);
+    color: var(--ink);
+  }
+
+  .filter-chip[aria-selected='true'] {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--ground);
+  }
+
+  .chip-count {
+    opacity: 0.72;
+  }
+
+  .writing-body {
+    padding-top: 2.25rem;
+  }
+
+  .w-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-md);
+    background: var(--surface);
+    overflow: hidden;
+  }
+
+  .w-row {
+    display: grid;
+    grid-template-columns: 7.75rem minmax(0, 1fr) auto;
+    gap: 0.65rem 1.75rem;
+    align-items: start;
+    padding: 1.3rem 1.6rem;
+    border-bottom: 1px solid var(--hairline);
+    text-decoration: none;
+    transition: background-color var(--dur-fast) var(--ease-ui);
+  }
+
+  .w-list li:last-child .w-row {
+    border-bottom: 0;
+  }
+
+  .w-row:hover {
+    background: var(--surface-2);
+  }
+
+  .w-row:hover .w-post-title {
+    color: #ffffff;
+  }
+
+  .w-date {
+    color: var(--gold);
+    padding-top: 0.25rem;
+  }
+
+  .w-main {
+    display: grid;
+    gap: 0.3rem;
+  }
+
+  .w-post-title {
+    font-size: 1.0625rem;
+    font-weight: 500;
+    color: var(--ink);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+  }
+
+  .w-post-summary {
+    color: var(--mute);
+    font-size: 0.925rem;
+    max-width: 62ch;
+  }
+
+  .w-meta {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.3rem;
+    color: var(--mute);
+    padding-top: 0.25rem;
+  }
+
+  .draft-badge {
+    padding: 0.16rem 0.4rem;
+    border: 1px solid var(--status-warn);
+    border-radius: var(--radius-sm);
+    color: var(--status-warn);
+    font-size: 0.65rem;
+  }
+
+  .w-empty {
+    padding: 2rem;
+    border: 1px solid var(--hairline-strong);
+    border-radius: var(--radius-md);
+    background: var(--surface);
+  }
+
+  .empty-kicker {
+    color: var(--gold);
+  }
+
+  .empty-copy {
+    margin-top: 0.6rem;
+    color: var(--ink-soft);
+    max-width: 66ch;
+  }
+
+  .empty-tracks {
+    margin-top: 1.75rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--hairline);
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.5rem;
+  }
+
+  .et-tag {
+    color: var(--mute);
+  }
+
+  .et-name {
+    margin-top: 0.45rem;
+    font-size: 1.55rem;
+    line-height: 1.08;
+    color: var(--ink);
+  }
+
+  .et-summary {
+    margin-top: 0.4rem;
+    font-size: 0.885rem;
+    color: var(--ink-soft);
+    line-height: 1.55;
+  }
+
+  @media (max-width: 780px) {
+    .empty-tracks {
+      grid-template-columns: 1fr;
+    }
+
+    .w-row {
+      grid-template-columns: 1fr;
+      gap: 0.4rem;
+      padding: 1.15rem 1.25rem;
+    }
+
+    .w-meta {
+      flex-direction: row;
+      align-items: center;
+      gap: 0.85rem;
+    }
+  }
+</style>
+
+<script>
+  const chips = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-topic-filter]'));
+  const items = Array.from(document.querySelectorAll<HTMLElement>('[data-post-item]'));
+  const emptyState = document.querySelector<HTMLElement>('[data-empty-state]');
+  const emptyKicker = document.querySelector<HTMLElement>('[data-empty-kicker]');
+  const validTopics = new Set(chips.map((c) => c.dataset.topicFilter ?? 'all'));
+
+  const LABELS: Record<string, string> = {
+    all: 'All topics',
+    lora: 'LoRA Runs',
+    'skywatch-lake': 'Skywatch Lake',
+    ann: 'Ann',
+    engineering: 'Engineering',
+  };
+
+  function applyFilter(topic: string, pushUrl: boolean): void {
+    const active = validTopics.has(topic) ? topic : 'all';
+    for (const chip of chips) {
+      chip.setAttribute('aria-selected', chip.dataset.topicFilter === active ? 'true' : 'false');
+    }
+
+    let shown = 0;
+    for (const item of items) {
+      const match = active === 'all' || item.dataset.topic === active;
+      item.hidden = !match;
+      if (match) shown += 1;
+    }
+
+    if (emptyState) {
+      emptyState.hidden = shown > 0;
+      if (emptyKicker && shown === 0) {
+        emptyKicker.textContent =
+          active === 'all'
+            ? 'NO ENTRIES PUBLISHED YET'
+            : `NO ENTRIES UNDER ${LABELS[active]?.toUpperCase() ?? active.toUpperCase()} YET`;
+      }
+    }
+
+    if (pushUrl) {
+      const url = new URL(window.location.href);
+      if (active === 'all') url.searchParams.delete('topic');
+      else url.searchParams.set('topic', active);
+      history.replaceState({}, '', url);
+    }
+  }
+
+  chips.forEach((chip) => {
+    chip.addEventListener('click', () => applyFilter(chip.dataset.topicFilter ?? 'all', true));
+  });
+
+  const initial = new URLSearchParams(window.location.search).get('topic') ?? 'all';
+  if (initial !== 'all') applyFilter(initial, false);
+</script>

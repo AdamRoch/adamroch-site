@@ -1,0 +1,66 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE } from '../data/site';
+import { hasPublishedWriting } from '../lib/writing';
+
+const showWriting = await hasPublishedWriting();
+---
+
+<BaseLayout title={`404 · ${SITE.name}`} description="Page not found." noindex={true} backdrop={true}>
+  <section class="nf">
+    <div class="container">
+      <div class="nf-copy">
+        <p class="eyebrow">404</p>
+        <h1 class="nf-title serif">Nothing at this address.</h1>
+        <p class="nf-body">This page moved or does not exist.</p>
+        <div class="nf-actions">
+          <a class="btn btn-solid" href="/">Back home</a>
+          {showWriting && <a class="btn btn-line" href="/writing/">Writing</a>}
+          <a class="btn btn-line" href={SITE.resumePath} target="_blank" rel="noopener">Resume PDF ↗</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .nf {
+    min-height: 100svh;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding-top: calc(var(--bar-h) + 2rem);
+    padding-bottom: clamp(3rem, 8vh, 5.5rem);
+  }
+
+  .nf-copy {
+    max-width: 44rem;
+  }
+
+  .nf-copy .eyebrow {
+    color: rgb(242 239 230 / 0.82);
+    text-shadow: 0 1px 12px rgb(4 8 5 / 0.8);
+  }
+
+  .nf-title {
+    margin-top: 0.75rem;
+    font-size: var(--text-hero);
+    line-height: 1;
+    color: var(--ink);
+    text-shadow: 0 10px 40px rgb(4 8 5 / 0.55);
+  }
+
+  .nf-body {
+    margin-top: 1rem;
+    color: rgb(242 239 230 / 0.84);
+    text-shadow: 0 4px 20px rgb(4 8 5 / 0.65);
+    max-width: 48ch;
+  }
+
+  .nf-actions {
+    margin-top: 2rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+</style>

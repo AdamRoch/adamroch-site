@@ -1,0 +1,289 @@
+---
+export interface SampleItem {
+  src: string;
+  alt: string;
+  label?: string;
+  prompt?: string;
+  seed?: string | number;
+  meta?: string;
+}
+
+interface Props {
+  items: SampleItem[];
+  columns?: 2 | 3 | 4;
+  caption?: string;
+  wide?: boolean;
+}
+
+const { items, columns = 2, caption, wide = true } = Astro.props;
+const gridId = `sg-${Math.random().toString(36).slice(2, 8)}`;
+---
+
+<figure class:list={['sg', wide && 'mdx-wide']} data-sample-grid={gridId}>
+  <div class="sg-grid" style={`--cols: ${columns}`}>
+    {items.map((item, idx) => (
+      <button
+        class="sg-tile"
+        type="button"
+        data-sg-open={idx}
+        data-src={item.src}
+        data-alt={item.alt}
+        data-label={item.label ?? ''}
+        data-prompt={item.prompt ?? ''}
+        data-seed={item.seed !== undefined ? String(item.seed) : ''}
+        data-meta={item.meta ?? ''}
+        aria-label={`Inspect sample ${item.label || item.alt}`}
+      >
+        <img src={item.src} alt={item.alt} loading="lazy" decoding="async" />
+        {(item.label || item.seed !== undefined) && (
+          <span class="sg-bar mono">
+            <span>{item.label ?? ''}</span>
+            {item.seed !== undefined && <span>SEED {item.seed}</span>}
+          </span>
+        )}
+      </button>
+    ))}
+  </div>
+
+  {caption && <figcaption class="sg-cap mono">{caption}</figcaption>}
+
+  <dialog class="sg-lightbox" aria-label="Sample inspector">
+    <div class="sg-lb-inner">
+      <div class="sg-lb-head mono">
+        <span data-lb-title>SAMPLE</span>
+        <div class="sg-lb-controls">
+          <button type="button" class="mono sg-lb-btn" data-lb-prev aria-label="Previous sample">← Prev</button>
+          <button type="button" class="mono sg-lb-btn" data-lb-next aria-label="Next sample">Next →</button>
+          <button type="button" class="mono sg-lb-btn" data-lb-close aria-label="Close inspector">Close</button>
+        </div>
+      </div>
+      <div class="sg-lb-media">
+        <img data-lb-img src="" alt="" />
+      </div>
+      <div class="sg-lb-meta" data-lb-meta hidden>
+        <p class="sg-lb-prompt" data-lb-prompt hidden></p>
+        <p class="mono sg-lb-detail" data-lb-detail hidden></p>
+      </div>
+    </div>
+  </dialog>
+</figure>
+
+<style>
+  .sg {
+    margin-block: 2rem;
+  }
+
+  .sg-grid {
+    display: grid;
+    grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr));
+    gap: 0.75rem;
+  }
+
+  .sg-tile {
+    position: relative;
+    padding: 0;
+    margin: 0;
+    border: 1px solid var(--hairline-strong);
+    border-radius: var(--radius-md);
+    background: var(--surface);
+    overflow: hidden;
+    cursor: zoom-in;
+    text-align: left;
+    transition: border-color var(--dur-fast) var(--ease-ui);
+  }
+
+  .sg-tile:hover {
+    border-color: var(--hairline-bright);
+  }
+
+  .sg-tile img {
+    width: 100%;
+    height: auto;
+    display: block;
+    border: 0 !important;
+    border-radius: 0 !important;
+  }
+
+  .sg-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.5rem 0.7rem;
+    border-top: 1px solid var(--hairline);
+    background: var(--surface);
+    color: var(--mute);
+  }
+
+  .sg-cap {
+    margin-top: 0.65rem;
+    color: var(--mute);
+    text-transform: none;
+    letter-spacing: 0.02em;
+    line-height: 1.45;
+  }
+
+  dialog.sg-lightbox {
+    padding: 0;
+    border: 0;
+    margin: auto;
+    width: min(64rem, calc(100vw - 2rem));
+    max-height: calc(100svh - 2rem);
+    background: transparent;
+    color: var(--ink);
+  }
+
+  dialog.sg-lightbox::backdrop {
+    background: rgb(5 9 6 / 0.88);
+    backdrop-filter: blur(8px);
+  }
+
+  .sg-lb-inner {
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100svh - 2rem);
+    background: var(--surface);
+    border: 1px solid var(--hairline-strong);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+  }
+
+  .sg-lb-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.7rem 1rem;
+    border-bottom: 1px solid var(--hairline);
+    color: var(--mute);
+  }
+
+  .sg-lb-controls {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+  }
+
+  .sg-lb-btn {
+    padding: 0.3rem 0.6rem;
+    border: 1px solid var(--hairline-strong);
+    border-radius: var(--radius-sm);
+    background: var(--ground);
+    color: var(--ink);
+    cursor: pointer;
+  }
+
+  .sg-lb-btn:hover {
+    border-color: var(--ink);
+  }
+
+  .sg-lb-media {
+    display: grid;
+    place-items: center;
+    background: var(--ground);
+    padding: 0.75rem;
+    overflow: auto;
+    flex: 1 1 auto;
+  }
+
+  .sg-lb-media img {
+    max-height: 70svh;
+    width: auto;
+    max-width: 100%;
+    border: 0 !important;
+    border-radius: var(--radius-sm) !important;
+  }
+
+  .sg-lb-meta {
+    padding: 0.85rem 1rem;
+    border-top: 1px solid var(--hairline);
+    background: var(--surface);
+    display: grid;
+    gap: 0.4rem;
+  }
+
+  .sg-lb-prompt {
+    font-size: 0.875rem;
+    color: var(--ink-soft);
+    line-height: 1.5;
+  }
+
+  .sg-lb-detail {
+    color: var(--mute);
+  }
+
+  @media (max-width: 680px) {
+    .sg-grid {
+      grid-template-columns: repeat(min(var(--cols, 2), 2), minmax(0, 1fr));
+    }
+  }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-sample-grid]').forEach((root) => {
+    const tiles = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-sg-open]'));
+    const dialog = root.querySelector<HTMLDialogElement>('dialog.sg-lightbox');
+    if (!dialog || tiles.length === 0) return;
+
+    const imgEl = dialog.querySelector<HTMLImageElement>('[data-lb-img]');
+    const titleEl = dialog.querySelector<HTMLElement>('[data-lb-title]');
+    const metaBox = dialog.querySelector<HTMLElement>('[data-lb-meta]');
+    const promptEl = dialog.querySelector<HTMLElement>('[data-lb-prompt]');
+    const detailEl = dialog.querySelector<HTMLElement>('[data-lb-detail]');
+    let current = 0;
+
+    const show = (index: number) => {
+      current = (index + tiles.length) % tiles.length;
+      const t = tiles[current];
+      const src = t.dataset.src ?? '';
+      const alt = t.dataset.alt ?? '';
+      const label = t.dataset.label || alt || `Sample ${current + 1}`;
+      const prompt = t.dataset.prompt ?? '';
+      const seed = t.dataset.seed ?? '';
+      const meta = t.dataset.meta ?? '';
+
+      if (imgEl) {
+        imgEl.src = src;
+        imgEl.alt = alt;
+      }
+      if (titleEl) {
+        titleEl.textContent = `${label} · ${current + 1} / ${tiles.length}`;
+      }
+      const details = [seed ? `SEED ${seed}` : '', meta].filter(Boolean).join(' · ');
+      if (promptEl) {
+        promptEl.textContent = prompt;
+        promptEl.hidden = !prompt;
+      }
+      if (detailEl) {
+        detailEl.textContent = details;
+        detailEl.hidden = !details;
+      }
+      if (metaBox) {
+        metaBox.hidden = !prompt && !details;
+      }
+    };
+
+    tiles.forEach((tile, i) => {
+      tile.addEventListener('click', () => {
+        show(i);
+        if (!dialog.open) dialog.showModal();
+      });
+    });
+
+    dialog.querySelector('[data-lb-prev]')?.addEventListener('click', () => show(current - 1));
+    dialog.querySelector('[data-lb-next]')?.addEventListener('click', () => show(current + 1));
+    dialog.querySelector('[data-lb-close]')?.addEventListener('click', () => dialog.close());
+    dialog.addEventListener('click', (e) => {
+      if (e.target === dialog) dialog.close();
+    });
+    dialog.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        show(current - 1);
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        show(current + 1);
+      }
+    });
+  });
+</script>

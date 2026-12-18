@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://adamroch.com/sitemap.xml
+Sitemap: https://adamroch.com/sitemap-index.xml

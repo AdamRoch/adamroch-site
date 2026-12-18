@@ -1,9 +1,10 @@
 node_modules
 dist
+.astro
 .DS_Store
 *.local
 
-# original full-res assets stay local; web-optimized copies live in public/images
+# original full-res assets stay local; web-optimized copies live in public/images or src/assets
 /images/
 
 # design reference recordings stay local

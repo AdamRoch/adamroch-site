@@ -1,25 +1,25 @@
 {
   "name": "adamroch-site",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
-    "preview": "vite preview",
-    "start": "serve -l tcp://0.0.0.0:${PORT:-3000} dist",
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "check": "astro check",
+    "typecheck": "astro check",
     "shots": "node tools/shot.mjs",
-    "typecheck": "tsc --noEmit",
     "probe": "node tools/probe.mjs"
   },
-  "devDependencies": {
-    "@types/three": "^0.185.4",
-    "typescript": "^7.0.2",
-    "vite": "^8.2.1"
-  },
   "dependencies": {
-    "gsap": "^3.15.0",
-    "serve": "^14.2.6",
-    "three": "^0.185.1"
+    "@astrojs/mdx": "^8.1.0",
+    "@astrojs/rss": "^4.0.20",
+    "@astrojs/sitemap": "^3.7.8",
+    "astro": "^7.4.1"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "typescript": "^6.0.3"
   }
 }

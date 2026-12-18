@@ -1,0 +1,531 @@
+---
+/* Full-bleed WebGL2 alpine forest mist, canopy sunbeams, and lake reflection
+   paired with a 2D Boids bird flock and drifting fireflies.
+   Respects html.reduced, pauses when hidden, and degrades cleanly to a CSS gradient if WebGL2 is unavailable. */
+---
+
+<div class="wild-fallback" aria-hidden="true"></div>
+<canvas id="wild-gl" aria-hidden="true"></canvas>
+<canvas id="fauna-canvas" aria-hidden="true"></canvas>
+<div class="forest-scrim" aria-hidden="true"></div>
+
+<style>
+  .wild-fallback,
+  #wild-gl,
+  #fauna-canvas,
+  .forest-scrim {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    display: block;
+  }
+
+  .wild-fallback {
+    z-index: 0;
+    background:
+      radial-gradient(52% 40% at 74% 24%, rgb(224 206 146 / 0.24) 0%, transparent 66%),
+      linear-gradient(180deg, #0d1812 0%, #263628 45%, #0c1713 54%, #080c09 100%);
+  }
+
+  #wild-gl {
+    z-index: 0;
+    opacity: 0;
+    transition: opacity 700ms var(--ease-out);
+  }
+
+  :global(html.gl-ready) #wild-gl {
+    opacity: 1;
+  }
+
+  :global(html.reduced) #wild-gl {
+    transition-duration: 180ms;
+  }
+
+  :global(html:not(.js)) #wild-gl,
+  :global(html.nogl) #wild-gl,
+  :global(html:not(.js)) #fauna-canvas {
+    display: none;
+  }
+
+  #fauna-canvas {
+    z-index: 1;
+  }
+
+  .forest-scrim {
+    z-index: 2;
+    background: linear-gradient(
+      180deg,
+      rgb(6 10 7 / 0.72) 0%,
+      rgb(6 10 7 / 0.28) 16%,
+      transparent 32%,
+      transparent 72%,
+      rgb(6 10 7 / 0.76) 100%
+    );
+  }
+</style>
+
+<script>
+  const glCanvas = document.getElementById('wild-gl') as HTMLCanvasElement | null;
+  const faunaCanvas = document.getElementById('fauna-canvas') as HTMLCanvasElement | null;
+  const reduced = document.documentElement.classList.contains('reduced');
+
+  let scrollFrac = 0;
+  const ptrNorm = { x: 0.5, y: 0.4, active: false };
+
+  const updateScroll = (): void => {
+    const maxS = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    scrollFrac = Math.max(0, Math.min(1, window.scrollY / maxS));
+  };
+  window.addEventListener('scroll', updateScroll, { passive: true });
+  updateScroll();
+
+  window.addEventListener(
+    'pointermove',
+    (e) => {
+      ptrNorm.x = e.clientX / Math.max(1, window.innerWidth);
+      ptrNorm.y = e.clientY / Math.max(1, window.innerHeight);
+      ptrNorm.active = true;
+    },
+    { passive: true }
+  );
+
+  /* ————— 1. WebGL2 Alpine Forest Ridges, Canopy God-Rays & Lake ————— */
+  if (glCanvas) {
+    const gl = glCanvas.getContext('webgl2', {
+      antialias: false,
+      alpha: false,
+      powerPreference: 'high-performance',
+    });
+
+    if (!gl) {
+      document.documentElement.classList.add('nogl');
+    } else {
+      glCanvas.addEventListener('webglcontextlost', (e) => {
+        e.preventDefault();
+        document.documentElement.classList.add('nogl');
+      });
+
+      const VS = `#version 300 es
+      precision highp float;
+      const vec2 P[3] = vec2[3](vec2(-1.0, -1.0), vec2(3.0, -1.0), vec2(-1.0, 3.0));
+      void main() { gl_Position = vec4(P[gl_VertexID], 0.0, 1.0); }`;
+
+      const FS = `#version 300 es
+      precision highp float;
+      out vec4 fragColor;
+
+      uniform vec2 uRes;
+      uniform float uTime;
+      uniform float uScroll;
+      uniform vec2 uPtr;
+
+      float hash21(vec2 p) {
+        p = fract(p * vec2(127.1, 311.7));
+        p += dot(p, p + 34.5);
+        return fract(p.x * p.y);
+      }
+      float vnoise(vec2 p) {
+        vec2 i = floor(p), f = fract(p);
+        vec2 u = f * f * (3.0 - 2.0 * f);
+        return mix(
+          mix(hash21(i), hash21(i + vec2(1.0, 0.0)), u.x),
+          mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), u.x),
+          u.y
+        );
+      }
+      float fbm(vec2 p) {
+        float v = 0.0, a = 0.5;
+        mat2 m = mat2(0.8, 0.6, -0.6, 0.8);
+        for (int i = 0; i < 4; i++) {
+          v += a * vnoise(p);
+          p = m * p * 2.02 + vec2(5.1, 9.7);
+          a *= 0.5;
+        }
+        return v;
+      }
+      float pines(float x, float scale) {
+        float n = vnoise(vec2(x * scale, 1.7));
+        float spire = abs(sin(x * scale * 2.4 + n * 4.0));
+        return pow(spire, 2.2) * 0.016 * (0.4 + 0.6 * n);
+      }
+      vec3 aces(vec3 x) {
+        return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
+      }
+
+      void main() {
+        vec2 uv = (gl_FragCoord.xy - 0.5 * uRes) / uRes.y;
+        float t = uTime;
+        float s = uScroll;
+
+        float dusk = smoothstep(0.18, 0.78, s);
+        float hor = -0.06 + 0.08 * s;
+
+        vec2 sunPos = vec2(0.42 + uPtr.x * 0.04, 0.24 - 0.04 * dusk);
+        float sd = length(uv - sunPos);
+
+        vec3 skyTopMorn = vec3(0.035, 0.075, 0.068);
+        vec3 skyHorMorn = vec3(0.32, 0.38, 0.27);
+        vec3 skyTopNight = vec3(0.012, 0.024, 0.022);
+        vec3 skyHorNight = vec3(0.055, 0.105, 0.092);
+
+        vec3 skyTop = mix(skyTopMorn, skyTopNight, dusk);
+        vec3 skyHor = mix(skyHorMorn, skyHorNight, dusk);
+
+        float skyT = max(0.0, uv.y - hor);
+        vec3 sky = mix(skyHor, skyTop, smoothstep(0.0, 0.52, skyT));
+
+        vec3 sunCol = mix(vec3(1.85, 1.45, 0.78), vec3(0.85, 1.08, 1.02), dusk);
+        sky += sunCol * exp(-sd * 11.0) * (0.95 - 0.35 * dusk);
+        sky += mix(vec3(0.52, 0.44, 0.22), vec3(0.12, 0.24, 0.22), dusk) * exp(-sd * 2.4) * 0.55;
+
+        vec2 dirS = uv - sunPos;
+        float ang = atan(dirS.y, dirS.x);
+        float rays = pow(0.5 + 0.5 * sin(ang * 14.0 + fbm(vec2(ang * 3.0, t * 0.06)) * 3.5), 3.0);
+        rays *= exp(-sd * 1.65) * smoothstep(0.0, 0.28, skyT) * (1.0 - dusk * 0.65);
+        sky += vec3(0.95, 0.85, 0.52) * rays * 0.22;
+
+        float mist = fbm(vec2(uv.x * 1.8 + t * 0.015, (uv.y - hor) * 4.5));
+        sky += mix(vec3(0.28, 0.32, 0.24), vec3(0.06, 0.11, 0.10), dusk) * smoothstep(0.4, 0.85, mist) * exp(-skyT * 3.6) * 0.48;
+
+        float r1 = hor + 0.12 + 0.14 * fbm(vec2(uv.x * 1.2 + 2.4, 1.3)) + pines(uv.x + 1.0, 18.0);
+        float r2 = hor + 0.055 + 0.10 * fbm(vec2(uv.x * 1.9 - 0.8, 3.7)) + pines(uv.x - 0.5, 26.0);
+        float r3 = hor + 0.012 + 0.055 * fbm(vec2(uv.x * 2.8 + 4.1, 6.2)) + pines(uv.x + 0.2, 38.0);
+
+        vec3 col;
+        if (uv.y >= hor) {
+          col = sky;
+          if (uv.y < r1) {
+            vec3 c1 = mix(vec3(0.065, 0.11, 0.088), vec3(0.022, 0.042, 0.036), dusk);
+            col = mix(c1, sky, 0.42 * exp(-(r1 - uv.y) * 9.0));
+          }
+          if (uv.y < r2) {
+            vec3 c2 = mix(vec3(0.036, 0.068, 0.052), vec3(0.014, 0.028, 0.024), dusk);
+            col = mix(c2, skyHor, 0.22 * exp(-(r2 - uv.y) * 14.0));
+          }
+          if (uv.y < r3) {
+            col = mix(vec3(0.014, 0.026, 0.019), vec3(0.008, 0.014, 0.011), dusk);
+          }
+        } else {
+          float d = max(0.008, hor - uv.y);
+          vec2 wp = vec2(uv.x / (d + 0.10) * 0.42, 0.30 / (d + 0.025));
+          float w1 = fbm(wp * vec2(1.4, 3.0) + vec2(t * 0.14, -t * 0.24));
+          float w2 = fbm(wp * vec2(2.6, 5.5) - vec2(t * 0.10, t * 0.34));
+          float rip = (w1 + w2 - 1.0) * 0.12;
+
+          vec3 deepWater = mix(vec3(0.012, 0.024, 0.020), vec3(0.007, 0.013, 0.011), dusk);
+          vec3 shallowReflect = mix(vec3(0.11, 0.16, 0.13), vec3(0.032, 0.062, 0.054), dusk);
+          vec3 water = mix(deepWater, shallowReflect, exp(-d * 4.8));
+
+          float pathX = abs(uv.x - sunPos.x + rip * 0.55);
+          float glint = exp(-pathX * (11.0 - d * 7.5));
+          float sparkle = pow(clamp(w2, 0.0, 1.0), 4.0);
+          water += sunCol * glint * (0.20 + 1.25 * sparkle) * smoothstep(0.0, 0.10, d) * (0.75 - 0.25 * dusk);
+          water += mix(vec3(0.18, 0.22, 0.17), vec3(0.04, 0.08, 0.07), dusk) * exp(-d * 18.0) * 0.38;
+          col = water;
+        }
+
+        float calmMid = smoothstep(0.15, 0.36, s) * (1.0 - smoothstep(0.75, 0.96, s));
+        col *= (1.0 - calmMid * 0.44);
+        float heroLower = smoothstep(-0.02, -0.34, uv.y) * (1.0 - smoothstep(0.0, 0.25, s));
+        col *= (1.0 - heroLower * 0.38);
+
+        col = aces(col);
+        col = pow(col, vec3(1.0 / 2.2));
+        float grain = (hash21(gl_FragCoord.xy + fract(t * 11.0) * 67.0) - 0.5) * 0.015;
+        fragColor = vec4(clamp(col + grain, 0.0, 1.0), 1.0);
+      }`;
+
+      const compile = (type: number, src: string): WebGLShader | null => {
+        const shader = gl.createShader(type);
+        if (!shader) return null;
+        gl.shaderSource(shader, src);
+        gl.compileShader(shader);
+        if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+          gl.deleteShader(shader);
+          return null;
+        }
+        return shader;
+      };
+
+      const vs = compile(gl.VERTEX_SHADER, VS);
+      const fs = compile(gl.FRAGMENT_SHADER, FS);
+      const prog = gl.createProgram();
+
+      if (!vs || !fs || !prog) {
+        document.documentElement.classList.add('nogl');
+      } else {
+        gl.attachShader(prog, vs);
+        gl.attachShader(prog, fs);
+        gl.linkProgram(prog);
+        gl.useProgram(prog);
+        gl.bindVertexArray(gl.createVertexArray());
+
+        const uRes = gl.getUniformLocation(prog, 'uRes');
+        const uTime = gl.getUniformLocation(prog, 'uTime');
+        const uScroll = gl.getUniformLocation(prog, 'uScroll');
+        const uPtr = gl.getUniformLocation(prog, 'uPtr');
+
+        let t = 5.2;
+        let last = 0;
+        let sSmooth = scrollFrac;
+        let px = 0;
+        let py = 0;
+        let raf = 0;
+
+        const drawFrame = (): void => {
+          gl.uniform2f(uRes, glCanvas.width, glCanvas.height);
+          gl.uniform1f(uTime, t);
+          gl.uniform1f(uScroll, sSmooth);
+          gl.uniform2f(uPtr, px, py);
+          gl.drawArrays(gl.TRIANGLES, 0, 3);
+        };
+
+        const resize = (): void => {
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          glCanvas.width = Math.max(2, Math.round(window.innerWidth * dpr));
+          glCanvas.height = Math.max(2, Math.round(window.innerHeight * dpr));
+          gl.viewport(0, 0, glCanvas.width, glCanvas.height);
+          drawFrame();
+        };
+
+        const tick = (ts: number): void => {
+          raf = 0;
+          if (document.hidden) return;
+          const dt = last ? Math.min(0.05, (ts - last) / 1000) : 0.016;
+          last = ts;
+          t += dt;
+          sSmooth += (scrollFrac - sSmooth) * (1 - Math.exp(-6 * dt));
+          px += ((ptrNorm.x - 0.5) * 2 - px) * (1 - Math.exp(-4.5 * dt));
+          py += ((ptrNorm.y - 0.5) * 2 - py) * (1 - Math.exp(-4.5 * dt));
+          drawFrame();
+          raf = requestAnimationFrame(tick);
+        };
+
+        const start = (): void => {
+          if (reduced || raf || document.hidden) return;
+          last = 0;
+          raf = requestAnimationFrame(tick);
+        };
+
+        const stop = (): void => {
+          if (raf) {
+            cancelAnimationFrame(raf);
+            raf = 0;
+          }
+        };
+
+        window.addEventListener('resize', resize);
+        if (reduced) {
+          window.addEventListener(
+            'scroll',
+            () => {
+              sSmooth = scrollFrac;
+              drawFrame();
+            },
+            { passive: true }
+          );
+        } else {
+          document.addEventListener('visibilitychange', () => {
+            if (document.hidden) stop();
+            else start();
+          });
+        }
+
+        resize();
+        document.documentElement.classList.add('gl-ready');
+        if (!reduced) start();
+      }
+    }
+  }
+
+  /* ————— 2. Interactive Fauna Canvas: Boids Bird Flock & Fireflies ————— */
+  if (faunaCanvas) {
+    const ctx = faunaCanvas.getContext('2d');
+    if (ctx) {
+      let W = window.innerWidth;
+      let H = window.innerHeight;
+      let t = 2.4;
+      let last = 0;
+      let raf = 0;
+
+      const birds = Array.from({ length: 19 }, (_, i) => {
+        const a = (i / 19) * Math.PI * 2;
+        return {
+          x: W * (0.28 + 0.36 * Math.cos(a) * 0.55 + (i % 5) * 0.045),
+          y: H * (0.20 + 0.13 * Math.sin(a * 1.3) + (i % 3) * 0.025),
+          vx: 46 + (i % 4) * 9,
+          vy: -4 + (i % 5) * 2.2,
+          size: 5.5 + (i % 4) * 2.1,
+          phase: i * 0.72,
+        };
+      });
+
+      const flies = Array.from({ length: 28 }, (_, i) => ({
+        x: (((i * 197.3) % 100) / 100) * W,
+        y: (((i * 311.7) % 100) / 100) * H,
+        vx: Math.sin(i * 4.1) * 10,
+        vy: -4 - (i % 5) * 2.5,
+        r: 1.2 + (i % 3) * 0.7,
+        phase: i * 1.3,
+      }));
+
+      const drawBird = (b: (typeof birds)[number]): void => {
+        const ang = Math.atan2(b.vy, b.vx);
+        const flap = Math.sin(t * 5.2 + b.phase);
+        const s = b.size;
+        ctx.save();
+        ctx.translate(b.x, b.y);
+        ctx.rotate(ang * 0.35);
+        ctx.strokeStyle = 'rgba(18, 28, 21, 0.86)';
+        ctx.lineWidth = Math.max(1.3, s * 0.22);
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-s * 1.45, -s * 0.55 * flap);
+        ctx.quadraticCurveTo(-s * 0.45, -s * (0.45 + 0.35 * flap), 0, 0);
+        ctx.quadraticCurveTo(s * 0.45, -s * (0.45 + 0.35 * flap), s * 1.45, -s * 0.55 * flap);
+        ctx.stroke();
+        ctx.restore();
+      };
+
+      const renderFauna = (dt: number): void => {
+        ctx.clearRect(0, 0, W, H);
+
+        const heroVis = Math.max(0, 1 - scrollFrac * 3.2);
+        if (heroVis > 0.02) {
+          ctx.save();
+          ctx.globalAlpha = heroVis;
+          for (let i = 0; i < birds.length; i++) {
+            const b = birds[i];
+            if (dt > 0) {
+              let cx = 0;
+              let cy = 0;
+              let ax = 0;
+              let ay = 0;
+              let sx = 0;
+              let sy = 0;
+              let n = 0;
+              for (let j = 0; j < birds.length; j++) {
+                if (i === j) continue;
+                const o = birds[j];
+                const dx = o.x - b.x;
+                const dy = o.y - b.y;
+                const d = Math.hypot(dx, dy);
+                if (d < 140) {
+                  cx += o.x;
+                  cy += o.y;
+                  ax += o.vx;
+                  ay += o.vy;
+                  n++;
+                  if (d < 34 && d > 0.1) {
+                    sx -= dx / d;
+                    sy -= dy / d;
+                  }
+                }
+              }
+              if (n > 0) {
+                b.vx += ((cx / n - b.x) * 0.18 + (ax / n - b.vx) * 0.35 + sx * 42) * dt;
+                b.vy += ((cy / n - b.y) * 0.18 + (ay / n - b.vy) * 0.35 + sy * 42) * dt;
+              }
+              const targetY = H * 0.25 + Math.sin(t * 0.35 + i * 0.2) * H * 0.06;
+              b.vy += (targetY - b.y) * 0.45 * dt;
+              b.vx += (52 - b.vx) * 0.25 * dt;
+
+              if (ptrNorm.active) {
+                const px = ptrNorm.x * W;
+                const py = ptrNorm.y * H;
+                const pd = Math.hypot(b.x - px, b.y - py);
+                if (pd < 150 && pd > 1) {
+                  b.vx += ((b.x - px) / pd) * 120 * dt;
+                  b.vy += ((b.y - py) / pd) * 120 * dt;
+                }
+              }
+              const sp = Math.hypot(b.vx, b.vy);
+              if (sp > 84) {
+                b.vx = (b.vx / sp) * 84;
+                b.vy = (b.vy / sp) * 84;
+              }
+              b.x += b.vx * dt;
+              b.y += b.vy * dt;
+              if (b.x > W + 40) b.x = -40;
+              if (b.x < -40) b.x = W + 40;
+            }
+            drawBird(b);
+          }
+          ctx.restore();
+        }
+
+        const fireflyBoost = 0.45 + 0.55 * Math.min(1, scrollFrac * 1.4);
+        for (const f of flies) {
+          if (dt > 0) {
+            f.x += (f.vx + Math.sin(t * 0.8 + f.phase) * 8) * dt;
+            f.y += (f.vy + Math.cos(t * 0.6 + f.phase) * 5) * dt;
+            if (f.y < -20) {
+              f.y = H + 20;
+              f.x = (f.x + W * 0.37) % W;
+            }
+            if (f.x < -20) f.x = W + 20;
+            if (f.x > W + 20) f.x = -20;
+          }
+          const pulse = 0.28 + 0.72 * (0.5 + 0.5 * Math.sin(t * 2.1 + f.phase));
+          const alpha = pulse * fireflyBoost * 0.82;
+          const g = ctx.createRadialGradient(f.x, f.y, 0.2, f.x, f.y, f.r * 7);
+          g.addColorStop(0, `rgba(246, 224, 152, ${alpha.toFixed(3)})`);
+          g.addColorStop(0.35, `rgba(218, 184, 96, ${(alpha * 0.35).toFixed(3)})`);
+          g.addColorStop(1, 'transparent');
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.arc(f.x, f.y, f.r * 7, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      };
+
+      const resize = (): void => {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        W = window.innerWidth;
+        H = window.innerHeight;
+        faunaCanvas.width = Math.max(2, Math.round(W * dpr));
+        faunaCanvas.height = Math.max(2, Math.round(H * dpr));
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        renderFauna(0);
+      };
+
+      const step = (ts: number): void => {
+        raf = 0;
+        if (document.hidden) return;
+        const dt = last ? Math.min(0.05, (ts - last) / 1000) : 0.016;
+        last = ts;
+        t += dt;
+        renderFauna(dt);
+        raf = requestAnimationFrame(step);
+      };
+
+      const start = (): void => {
+        if (reduced || raf || document.hidden) return;
+        last = 0;
+        raf = requestAnimationFrame(step);
+      };
+
+      const stop = (): void => {
+        if (raf) {
+          cancelAnimationFrame(raf);
+          raf = 0;
+        }
+      };
+
+      window.addEventListener('resize', resize);
+      if (reduced) {
+        window.addEventListener('scroll', () => renderFauna(0), { passive: true });
+      } else {
+        document.addEventListener('visibilitychange', () => {
+          if (document.hidden) stop();
+          else start();
+        });
+      }
+
+      resize();
+      if (!reduced) start();
+    }
+  }
+</script>

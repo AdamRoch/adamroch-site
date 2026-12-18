@@ -1,0 +1,181 @@
+---
+interface Props {
+  before: string;
+  after: string;
+  beforeAlt?: string;
+  afterAlt?: string;
+  beforeLabel?: string;
+  afterLabel?: string;
+  caption?: string;
+  initial?: number;
+  wide?: boolean;
+}
+
+const {
+  before,
+  after,
+  beforeAlt = 'Before comparison image',
+  afterAlt = 'After comparison image',
+  beforeLabel = 'Base',
+  afterLabel = 'LoRA',
+  caption,
+  initial = 50,
+  wide = true,
+} = Astro.props;
+
+const clamped = Math.max(5, Math.min(95, initial));
+---
+
+<figure class:list={['cmp', wide && 'mdx-wide']} data-compare style={`--pos: ${clamped}%`}>
+  <div class="cmp-frame">
+    <img class="cmp-img cmp-after" src={after} alt={afterAlt} loading="lazy" decoding="async" />
+    <div class="cmp-clip">
+      <img class="cmp-img cmp-before" src={before} alt={beforeAlt} loading="lazy" decoding="async" />
+    </div>
+
+    <span class="mono cmp-badge cmp-badge-l">{beforeLabel}</span>
+    <span class="mono cmp-badge cmp-badge-r">{afterLabel}</span>
+
+    <div class="cmp-rule" aria-hidden="true">
+      <span class="cmp-knob">
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+          <path d="M4.5 3.5 1.5 7l3 3.5M9.5 3.5 12.5 7l-3 3.5" />
+        </svg>
+      </span>
+    </div>
+
+    <input
+      class="cmp-range"
+      type="range"
+      min="0"
+      max="100"
+      value={clamped}
+      aria-label={`Compare ${beforeLabel} and ${afterLabel}`}
+    />
+  </div>
+
+  {caption && <figcaption class="cmp-cap mono">{caption}</figcaption>}
+</figure>
+
+<style>
+  .cmp {
+    margin-block: 2rem;
+    border: 1px solid var(--hairline-strong);
+    border-radius: var(--radius-md);
+    background: var(--surface);
+    overflow: hidden;
+  }
+
+  .cmp-frame {
+    position: relative;
+    overflow: hidden;
+    user-select: none;
+    background: var(--ground);
+    line-height: 0;
+  }
+
+  .cmp-img {
+    width: 100%;
+    height: auto;
+    display: block;
+    border: 0 !important;
+    border-radius: 0 !important;
+    pointer-events: none;
+  }
+
+  .cmp-clip {
+    position: absolute;
+    inset: 0;
+    clip-path: inset(0 calc(100% - var(--pos)) 0 0);
+  }
+
+  .cmp-before {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .cmp-badge {
+    position: absolute;
+    top: 0.75rem;
+    z-index: 2;
+    padding: 0.28rem 0.55rem;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--hairline-strong);
+    background: rgb(8 12 9 / 0.84);
+    color: var(--ink);
+    pointer-events: none;
+  }
+
+  .cmp-badge-l {
+    left: 0.75rem;
+  }
+
+  .cmp-badge-r {
+    right: 0.75rem;
+  }
+
+  .cmp-rule {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: var(--pos);
+    width: 1px;
+    background: rgb(236 238 242 / 0.88);
+    box-shadow: 0 0 12px rgb(0 0 0 / 0.75);
+    pointer-events: none;
+    z-index: 3;
+  }
+
+  .cmp-knob {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    background: var(--ground);
+    border: 1px solid var(--ink);
+    color: var(--ink);
+    display: grid;
+    place-items: center;
+    box-shadow: 0 4px 16px rgb(0 0 0 / 0.6);
+  }
+
+  .cmp-range {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: ew-resize;
+    z-index: 4;
+  }
+
+  .cmp-range:focus-visible + .cmp-rule,
+  .cmp-frame:has(.cmp-range:focus-visible) {
+    outline: 2px solid var(--ink);
+    outline-offset: -2px;
+  }
+
+  .cmp-cap {
+    padding: 0.75rem 1rem;
+    border-top: 1px solid var(--hairline);
+    color: var(--mute);
+    text-transform: none;
+    letter-spacing: 0.02em;
+    line-height: 1.45;
+  }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-compare]').forEach((root) => {
+    const range = root.querySelector<HTMLInputElement>('.cmp-range');
+    if (!range) return;
+    const sync = () => root.style.setProperty('--pos', `${range.value}%`);
+    range.addEventListener('input', sync);
+    sync();
+  });
+</script>

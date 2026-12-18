@@ -1,0 +1,720 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import WildlifePlate from '../components/WildlifePlate.astro';
+import { SITE } from '../data/site';
+import { EXPERIENCE, EDUCATION, CORE_STACK } from '../data/experience';
+import { TRACKS, TRACK_LABELS, type WildlifeKind } from '../data/tracks';
+import { getPublishedWriting, formatPostDate, estimateReadingTime } from '../lib/writing';
+
+const posts = await getPublishedWriting();
+const hasWriting = posts.length > 0;
+const recentPosts = posts.slice(0, 5);
+
+const WILDLIFE_LABELS: Record<WildlifeKind, string> = {
+  murmuration: 'Animated flock of starlings sweeping above a dusk ridgeline',
+  stag: 'Animated silhouette of a stag standing beside a moonlit alpine lake',
+  cranes: 'Animated pair of cranes flying across warm dusk hills',
+};
+---
+
+<BaseLayout title={`${SITE.name} · ${SITE.role}`} description={SITE.description} backdrop={true}>
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="container hero-inner">
+      <div class="hero-top">
+        <p class="eyebrow">{SITE.location}</p>
+      </div>
+
+      <div class="hero-stage">
+        <div>
+          <h1 class="hero-title" id="hero-title">{SITE.name}</h1>
+          <p class="hero-sub">Software &amp; AI engineer. Backend systems, evals, and custom engines.</p>
+        </div>
+
+        <div class="hero-aside">
+          <div class="hero-actions">
+            <a class="btn btn-solid" href={SITE.resumePath} target="_blank" rel="noopener">
+              Resume PDF ↗
+            </a>
+            <a
+              class="btn btn-line"
+              href={`mailto:${SITE.email}?subject=Message%20from%20adamroch.com`}
+              data-open="message-modal"
+            >
+              Say hello
+            </a>
+          </div>
+          <div class="hero-links mono">
+            <a href={SITE.github} target="_blank" rel="noopener">GitHub ↗</a>
+            <span aria-hidden="true">·</span>
+            <a href={SITE.linkedin} target="_blank" rel="noopener">LinkedIn ↗</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="projects" aria-labelledby="projects-title">
+    <div class="container">
+      <div class="sec-head">
+        <h2 class="sec-title" id="projects-title">Projects</h2>
+      </div>
+
+      <div class="folio-grid">
+        {TRACKS.map((track) =>
+          hasWriting ? (
+            <a class="plate-card" href={`/writing/?topic=${track.slug}`}>
+              <div class="plate-head mono">
+                <span>{track.numeral} · {track.tag}</span>
+              </div>
+              <WildlifePlate kind={track.wildlife} label={WILDLIFE_LABELS[track.wildlife]} />
+              <div class="plate-body">
+                <h3 class="plate-title serif">{track.name}</h3>
+                <p class="plate-desc">{track.summary}</p>
+                <div class="plate-foot mono">
+                  <span>{track.footTag}</span>
+                  <span class="plate-arrow">NOTES ↗</span>
+                </div>
+              </div>
+            </a>
+          ) : (
+            <article class="plate-card plate-card-static">
+              <div class="plate-head mono">
+                <span>{track.numeral} · {track.tag}</span>
+              </div>
+              <WildlifePlate kind={track.wildlife} label={WILDLIFE_LABELS[track.wildlife]} />
+              <div class="plate-body">
+                <h3 class="plate-title serif">{track.name}</h3>
+                <p class="plate-desc">{track.summary}</p>
+                <div class="plate-foot mono">
+                  <span>{track.footTag}</span>
+                </div>
+              </div>
+            </article>
+          )
+        )}
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="experience" aria-labelledby="exp-title">
+    <div class="container">
+      <div class="sec-head">
+        <h2 class="sec-title" id="exp-title">Experience</h2>
+        <a class="btn btn-line btn-sm" href={SITE.resumePath} target="_blank" rel="noopener">
+          Resume PDF ↗
+        </a>
+      </div>
+
+      <ol class="exp-shell">
+        {EXPERIENCE.map((role) => (
+          <li class="exp-row">
+            <div class="exp-when-col">
+              <p class="mono exp-when">{role.period}</p>
+              {role.note && <p class="exp-note">{role.note}</p>}
+            </div>
+            <div>
+              <h3 class="exp-role">
+                {role.title}
+                <span class="exp-co">{role.company}</span>
+              </h3>
+              <p class="exp-line">{role.summary}</p>
+            </div>
+            <ul class="exp-tags mono" aria-label="Technologies">
+              {role.stack.map((item) => (
+                <li>{item}</li>
+              ))}
+            </ul>
+          </li>
+        ))}
+      </ol>
+
+      <div class="cred-strip">
+        <div class="cred-card">
+          <p class="eyebrow">Education</p>
+          <ul class="edu-list">
+            {EDUCATION.map((edu) => (
+              <li class="edu-line">
+                <div>
+                  <p class="edu-school">{edu.school}</p>
+                  <p class="edu-cred">
+                    {edu.credential}
+                    {edu.location ? ` · ${edu.location}` : ''}
+                  </p>
+                </div>
+                <span class="mono edu-period">{edu.period}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div class="cred-card">
+          <p class="eyebrow">Stack</p>
+          <dl class="stack-grid">
+            {CORE_STACK.map((group) => (
+              <div class="stack-row">
+                <dt class="mono">{group.label}</dt>
+                <dd>{group.items}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  {hasWriting && (
+    <section class="sec sec-writing" id="writing" aria-labelledby="writing-title">
+      <div class="container">
+        <div class="writing-strip">
+          <div>
+            <h2 class="writing-heading serif" id="writing-title">Writing</h2>
+            <div class="writing-tags mono">
+              {TRACKS.map((track) => (
+                <a href={`/writing/?topic=${track.slug}`}>{track.name}</a>
+              ))}
+              <a href="/rss.xml">RSS ↗</a>
+            </div>
+          </div>
+          <a class="btn btn-line" href="/writing/">/writing →</a>
+        </div>
+
+        <ul class="post-shell">
+          {recentPosts.map((post) => (
+            <li>
+              <a class="post-row" href={`/writing/${post.id}/`}>
+                <span class="mono post-date">{formatPostDate(post.data.publishedAt)}</span>
+                <span class="post-copy">
+                  <span class="post-title">
+                    {post.data.title}
+                    {post.data.draft && <span class="mono draft-badge">DRAFT</span>}
+                  </span>
+                  <span class="post-summary">{post.data.summary}</span>
+                </span>
+                <span class="mono post-meta">
+                  <span>{TRACK_LABELS[post.data.topic] ?? post.data.topic}</span>
+                  <span>{estimateReadingTime(post.body)}</span>
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  )}
+</BaseLayout>
+
+<style>
+  /* ————— hero ————— */
+
+  .hero {
+    min-height: 100svh;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding-top: calc(var(--bar-h) + clamp(2rem, 5vh, 3.75rem));
+    padding-bottom: clamp(1.75rem, 3.5vh, 2.5rem);
+  }
+
+  .hero-inner {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    justify-content: space-between;
+  }
+
+  .hero-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .hero-top .eyebrow {
+    color: rgb(242 239 230 / 0.82);
+    text-shadow: 0 1px 12px rgb(4 8 5 / 0.8);
+  }
+
+  .hero-stage {
+    margin-top: auto;
+    padding-top: clamp(10rem, 32vh, 22rem);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 1.5rem 3rem;
+    align-items: flex-end;
+  }
+
+  .hero-title {
+    font-family: var(--font-serif);
+    font-size: var(--text-hero);
+    font-weight: 400;
+    line-height: 0.98;
+    letter-spacing: var(--track-serif);
+    color: var(--ink);
+    text-shadow: 0 10px 40px rgb(4 8 5 / 0.55);
+  }
+
+  .hero-sub {
+    margin-top: 0.65rem;
+    color: rgb(242 239 230 / 0.84);
+    font-size: clamp(0.98rem, 0.94rem + 0.18vw, 1.1rem);
+    text-shadow: 0 4px 20px rgb(4 8 5 / 0.65);
+    max-width: 64ch;
+  }
+
+  .hero-aside {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.85rem;
+    padding-bottom: 0.25rem;
+  }
+
+  .hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.65rem;
+  }
+
+  .hero-links {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+    color: var(--ink-soft);
+  }
+
+  .hero-links a {
+    text-decoration: none;
+    transition: color var(--dur-fast) var(--ease-ui);
+  }
+
+  .hero-links a:hover {
+    color: #ffffff;
+  }
+
+  /* ————— shared section chrome ————— */
+
+  .sec {
+    padding-block: clamp(4.25rem, 8.5vh, 7rem);
+    scroll-margin-top: var(--bar-h);
+  }
+
+  .sec-writing {
+    padding-top: 1.5rem;
+  }
+
+  .sec-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem 2rem;
+    margin-bottom: clamp(2rem, 3.5vw, 3rem);
+  }
+
+  .sec-title {
+    font-family: var(--font-serif);
+    font-size: clamp(2rem, 1.45rem + 1.6vw, 3rem);
+    font-weight: 400;
+    line-height: 1.02;
+    letter-spacing: var(--track-serif);
+    color: var(--ink);
+  }
+
+  /* ————— projects / wildlife field plates ————— */
+
+  .folio-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(1rem, 2vw, 1.6rem);
+  }
+
+  .plate-card {
+    border: 1px solid var(--hairline-strong);
+    border-radius: var(--radius-md);
+    background: var(--surface-glass);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    text-decoration: none;
+    transition:
+      border-color var(--dur-ui) var(--ease-ui),
+      transform 280ms var(--ease-out),
+      background-color var(--dur-ui) var(--ease-ui);
+  }
+
+  a.plate-card:hover {
+    border-color: var(--hairline-bright);
+    background: var(--surface-glass-hover);
+    transform: translateY(-4px);
+  }
+
+  .plate-card-static:hover {
+    border-color: rgb(232 236 224 / 0.34);
+  }
+
+  .plate-head {
+    padding: 0.7rem 1rem;
+    border-bottom: 1px solid var(--hairline);
+    display: flex;
+    justify-content: space-between;
+    color: var(--mute);
+  }
+
+  .plate-body {
+    padding: 1.25rem 1.3rem 1.35rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    flex: 1;
+  }
+
+  .plate-title {
+    font-size: clamp(1.65rem, 2.2vw, 2.15rem);
+    line-height: 1.04;
+    color: var(--ink);
+  }
+
+  .plate-desc {
+    color: var(--ink-soft);
+    font-size: 0.91rem;
+    line-height: 1.54;
+    flex: 1;
+  }
+
+  .plate-foot {
+    margin-top: 0.7rem;
+    padding-top: 0.7rem;
+    border-top: 1px solid var(--hairline);
+    display: flex;
+    justify-content: space-between;
+    color: var(--mute);
+  }
+
+  .plate-arrow {
+    color: var(--ink-soft);
+    transition: color var(--dur-fast) var(--ease-ui);
+  }
+
+  a.plate-card:hover .plate-arrow {
+    color: var(--ink);
+  }
+
+  /* ————— experience ledger ————— */
+
+  .exp-shell {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border: 1px solid var(--hairline-strong);
+    border-radius: var(--radius-lg);
+    background: rgb(9 14 10 / 0.82);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    overflow: hidden;
+  }
+
+  .exp-row {
+    display: grid;
+    grid-template-columns: 11.75rem minmax(0, 1fr) auto;
+    gap: 0.65rem 2rem;
+    padding: 1.35rem 1.75rem;
+    border-bottom: 1px solid var(--hairline);
+    align-items: baseline;
+  }
+
+  .exp-row:last-child {
+    border-bottom: 0;
+  }
+
+  .exp-when {
+    color: var(--gold);
+  }
+
+  .exp-note {
+    margin-top: 0.35rem;
+    font-size: 0.78rem;
+    color: var(--mute);
+  }
+
+  .exp-role {
+    font-size: 1.04rem;
+    font-weight: 500;
+    color: var(--ink);
+  }
+
+  .exp-co {
+    color: var(--sage);
+    font-size: 0.92rem;
+    margin-left: 0.48rem;
+    font-weight: 400;
+  }
+
+  .exp-line {
+    margin-top: 0.35rem;
+    color: var(--ink-soft);
+    font-size: 0.91rem;
+    max-width: 58ch;
+  }
+
+  .exp-tags {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    justify-content: flex-end;
+  }
+
+  .exp-tags li {
+    padding: 0.2rem 0.46rem;
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-sm);
+    color: var(--mute);
+    font-size: 0.625rem;
+  }
+
+  .cred-strip {
+    margin-top: 1.25rem;
+    display: grid;
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+    gap: 1.25rem;
+  }
+
+  .cred-card {
+    padding: 1.35rem 1.6rem;
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-md);
+    background: rgb(9 14 10 / 0.78);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+  }
+
+  .edu-list {
+    list-style: none;
+    margin: 0.85rem 0 0;
+    padding: 0;
+    display: grid;
+    gap: 0.85rem;
+  }
+
+  .edu-line {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 1rem;
+  }
+
+  .edu-school {
+    font-weight: 500;
+    color: var(--ink);
+  }
+
+  .edu-cred {
+    font-size: 0.85rem;
+    color: var(--mute);
+  }
+
+  .edu-period {
+    color: var(--mute);
+    white-space: nowrap;
+  }
+
+  .stack-grid {
+    margin-top: 0.85rem;
+    display: grid;
+    gap: 0.55rem;
+  }
+
+  .stack-row {
+    display: grid;
+    grid-template-columns: 8.5rem minmax(0, 1fr);
+    gap: 0.25rem 1rem;
+    align-items: baseline;
+  }
+
+  .stack-row dt {
+    color: var(--mute);
+  }
+
+  .stack-row dd {
+    color: var(--ink-soft);
+    font-size: 0.86rem;
+  }
+
+  /* ————— writing strip & recent posts (shown once published) ————— */
+
+  .writing-strip {
+    border: 1px solid var(--hairline-strong);
+    border-radius: var(--radius-lg);
+    background: var(--surface-glass);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    padding: 1.4rem 1.75rem;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 1rem 2rem;
+    align-items: center;
+  }
+
+  .writing-heading {
+    font-size: clamp(1.75rem, 2.4vw, 2.35rem);
+    line-height: 1.05;
+    color: var(--ink);
+  }
+
+  .writing-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+  }
+
+  .writing-tags a {
+    padding: 0.35rem 0.7rem;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--hairline);
+    text-decoration: none;
+    color: var(--ink-soft);
+    transition: border-color var(--dur-fast) var(--ease-ui), color var(--dur-fast) var(--ease-ui);
+  }
+
+  .writing-tags a:hover {
+    border-color: var(--gold);
+    color: var(--ink);
+  }
+
+  .post-shell {
+    list-style: none;
+    margin: 1rem 0 0;
+    padding: 0;
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-md);
+    background: rgb(9 14 10 / 0.78);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    overflow: hidden;
+  }
+
+  .post-row {
+    display: grid;
+    grid-template-columns: 7.5rem minmax(0, 1fr) auto;
+    gap: 0.65rem 1.75rem;
+    align-items: start;
+    padding: 1.15rem 1.6rem;
+    border-bottom: 1px solid var(--hairline);
+    text-decoration: none;
+    transition: background-color var(--dur-fast) var(--ease-ui);
+  }
+
+  .post-shell li:last-child .post-row {
+    border-bottom: 0;
+  }
+
+  .post-row:hover {
+    background: rgb(242 239 230 / 0.03);
+  }
+
+  .post-row:hover .post-title {
+    color: #ffffff;
+  }
+
+  .post-date {
+    color: var(--gold);
+    padding-top: 0.25rem;
+  }
+
+  .post-copy {
+    display: grid;
+    gap: 0.25rem;
+  }
+
+  .post-title {
+    font-size: 1.03125rem;
+    font-weight: 500;
+    color: var(--ink);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+  }
+
+  .post-summary {
+    font-size: 0.9rem;
+    color: var(--mute);
+    max-width: 60ch;
+  }
+
+  .post-meta {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.3rem;
+    color: var(--mute);
+    padding-top: 0.25rem;
+  }
+
+  .draft-badge {
+    padding: 0.16rem 0.4rem;
+    border: 1px solid var(--status-warn);
+    border-radius: var(--radius-sm);
+    color: var(--status-warn);
+    font-size: 0.65rem;
+  }
+
+  /* ————— responsive ————— */
+
+  @media (max-width: 980px) {
+    .hero-stage {
+      padding-top: 7rem;
+    }
+
+    .hero-aside {
+      align-items: flex-start;
+    }
+
+    .folio-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .exp-row {
+      grid-template-columns: 1fr;
+      gap: 0.45rem;
+      padding: 1.25rem 1.35rem;
+    }
+
+    .exp-tags {
+      justify-content: flex-start;
+      margin-top: 0.35rem;
+    }
+
+    .cred-strip {
+      grid-template-columns: 1fr;
+    }
+
+    .writing-strip {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media (max-width: 680px) {
+    .stack-row {
+      grid-template-columns: 1fr;
+      gap: 0.15rem;
+    }
+
+    .post-row {
+      grid-template-columns: 1fr;
+      gap: 0.35rem;
+      padding: 1.1rem 1.25rem;
+    }
+
+    .post-meta {
+      flex-direction: row;
+      align-items: center;
+      gap: 0.85rem;
+    }
+  }
+</style>

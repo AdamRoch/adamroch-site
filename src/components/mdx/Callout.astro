@@ -1,0 +1,58 @@
+---
+interface Props {
+  kind?: 'note' | 'result' | 'warning';
+  title?: string;
+}
+
+const { kind = 'note', title } = Astro.props;
+const defaultTitles: Record<NonNullable<Props['kind']>, string> = {
+  note: 'Note',
+  result: 'Result',
+  warning: 'Caveat',
+};
+---
+
+<aside class:list={['callout', `callout-${kind}`]}>
+  <p class="mono callout-title">{title ?? defaultTitles[kind]}</p>
+  <div class="callout-body">
+    <slot />
+  </div>
+</aside>
+
+<style>
+  .callout {
+    margin-block: 1.75rem;
+    padding: 1rem 1.2rem;
+    border: 1px solid var(--hairline-strong);
+    border-left-width: 2px;
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+  }
+
+  .callout-note {
+    border-left-color: var(--silver);
+  }
+
+  .callout-result {
+    border-left-color: var(--status-ok);
+  }
+
+  .callout-warning {
+    border-left-color: var(--status-warn);
+  }
+
+  .callout-title {
+    color: var(--ink);
+    margin-bottom: 0.45rem;
+  }
+
+  .callout-body {
+    color: var(--ink-soft);
+    font-size: 0.95rem;
+    line-height: 1.62;
+  }
+
+  .callout-body :global(> * + *) {
+    margin-top: 0.75rem;
+  }
+</style>

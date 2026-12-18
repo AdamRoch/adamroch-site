@@ -1,0 +1,75 @@
+/* Field Sanctuary design tokens — deep moss-pine ground, warm parchment ink, WCAG AA verified. */
+
+:root {
+  /* surfaces */
+  --ground: #080c09;
+  --surface: #0d140f;
+  --surface-glass: rgb(10 15 11 / 0.80);
+  --surface-glass-hover: rgb(16 24 18 / 0.88);
+  --surface-2: #131d16;
+  --surface-3: #1a261d;
+  --scrim: rgb(6 10 7 / 0.78);
+  --sheet: rgb(12 18 14 / 0.96);
+
+  /* inks */
+  --ink: #f2efe6;
+  --ink-soft: #c4ceb9;
+  --mute: #8ea08d;
+  --silver: #d4dccb;
+
+  /* botanical accents */
+  --gold: #e6c373;
+  --sage: #8bc292;
+  --teal: #7ebfb8;
+
+  /* hairlines */
+  --hairline: rgb(232 236 224 / 0.11);
+  --hairline-strong: rgb(232 236 224 / 0.23);
+  --hairline-bright: rgb(232 236 224 / 0.45);
+
+  /* reserved status / callout hues */
+  --status-ok: #7bc491;
+  --status-warn: #e6c373;
+  --status-err: #eb8c86;
+
+  /* typography */
+  --font-sans: 'Switzer', 'Switzer Fallback', system-ui, -apple-system, sans-serif;
+  --font-serif: 'Instrument Serif', 'Instrument Serif Fallback', Georgia, serif;
+  --font-mono: 'JetBrains Mono', 'JetBrains Mono Fallback', ui-monospace, Menlo, monospace;
+
+  --text-xs: 0.6875rem; /* 11px mono */
+  --text-sm: 0.875rem; /* 14px */
+  --text-base: clamp(0.96rem, 0.94rem + 0.14vw, 1.03rem);
+  --text-lg: clamp(1.04rem, 0.98rem + 0.22vw, 1.15rem);
+  --text-xl: clamp(1.35rem, 1.15rem + 0.65vw, 1.8rem);
+  --text-2xl: clamp(1.85rem, 1.35rem + 1.6vw, 2.95rem);
+  --text-hero: clamp(2.85rem, 1.8rem + 3.6vw, 5.25rem);
+
+  --track-tight: -0.025em;
+  --track-serif: -0.018em;
+  --track-mid: -0.014em;
+  --track-mono: 0.09em;
+
+  /* layout */
+  --max-w: 86rem;
+  --prose-w: 44rem;
+  --pad: clamp(1.25rem, 4.5vw, 5rem);
+  --bar-h: 4.15rem;
+  --radius-sm: 4px;
+  --radius-md: 12px;
+  --radius-lg: 14px;
+  --radius-pill: 999px;
+
+  /* motion */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-ui: cubic-bezier(0.2, 0, 0, 1);
+  --dur-fast: 160ms;
+  --dur-ui: 220ms;
+  --dur-sheet: 260ms;
+}
+
+html.reduced {
+  --dur-fast: 0ms;
+  --dur-ui: 0ms;
+  --dur-sheet: 120ms;
+}
