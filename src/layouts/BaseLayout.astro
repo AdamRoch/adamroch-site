@@ -27,6 +27,7 @@ const {
 const canonicalUrl = new URL(canonicalPath, SITE.url).toString();
 const pathname = Astro.url.pathname;
 const isWriting = pathname.startsWith('/writing');
+const isLab = pathname.startsWith('/lab');
 const showWriting = await hasPublishedWriting();
 ---
 
@@ -89,6 +90,7 @@ const showWriting = await hasPublishedWriting();
 
         <nav class="bar-links" aria-label="Primary">
           <a class="bar-link" href="/#projects">Projects</a>
+          <a class="bar-link" href="/lab/galactic-core/" aria-current={isLab ? 'page' : undefined}>Lab</a>
           <a class="bar-link" href="/#experience">Experience</a>
           {showWriting && (
             <a class="bar-link" href="/writing/" aria-current={isWriting ? 'page' : undefined}>Writing</a>
@@ -138,6 +140,8 @@ const showWriting = await hasPublishedWriting();
 
         <div class="footer-rail mono">
           <div class="rail-links">
+            <a href="/lab/galactic-core/">LAB · GALACTIC CORE ↗</a>
+            <span aria-hidden="true">·</span>
             <a href={SITE.resumePath} target="_blank" rel="noopener">RESUME PDF ↗</a>
             <span aria-hidden="true">·</span>
             <a href={SITE.github} target="_blank" rel="noopener">GITHUB ↗</a>

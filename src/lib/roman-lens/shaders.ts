@@ -203,9 +203,10 @@ void main() {
 
   // Soft interior shadow gradient right at the compact lens core (subtle, never harsh black disc)
   float r1 = length(theta - uLens1) / max(uThetaE1, 0.001);
+  float r2 = 1e6;
   float innerShade = mix(0.68, 1.0, smoothstep(0.08, 0.92, r1));
   if (uThetaE2 > 0.001) {
-    float r2 = length(theta - uLens2) / max(uThetaE2, 0.001);
+    r2 = length(theta - uLens2) / max(uThetaE2, 0.001);
     innerShade *= mix(0.72, 1.0, smoothstep(0.08, 0.92, r2));
   }
   col *= innerShade;

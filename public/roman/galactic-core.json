@@ -1,0 +1,80 @@
+{
+  "id": "galactic-core",
+  "name": "Milky Way Galactic Center",
+  "shortLabel": "ROMAN // GALACTIC CORE",
+  "constellation": "Sagittarius",
+  "distanceLightYears": 26000,
+  "exposureDates": "2026-10-07 to 2026-10-20",
+  "releaseDate": "2026-12-07",
+  "proposal": "1054 (T. Barclay)",
+  "instrument": "Roman WFI",
+  "centerRaDeg": 266.416833,
+  "centerDecDeg": -29.007806,
+  "fovDeg": {
+    "width": 3.42,
+    "height": 1.92
+  },
+  "filters": {
+    "composite": "F062+F106 · F158 · F184+F213",
+    "blue": {
+      "code": "F062+F106",
+      "wavelengthUm": "0.62–1.06 µm",
+      "role": "Foreground stars (dust-extinguished)"
+    },
+    "green": {
+      "code": "F158",
+      "wavelengthUm": "1.58 µm",
+      "role": "Mid near-IR bulge & filaments"
+    },
+    "red": {
+      "code": "F184+F213",
+      "wavelengthUm": "1.84–2.13 µm",
+      "role": "Deep dust-penetrating core"
+    }
+  },
+  "credits": {
+    "image": "NASA, STScI, Caltech/IPAC",
+    "processing": "Alyssa Pagan (STScI), Joseph DePasquale (STScI), Robert L. Hurt (Caltech/IPAC), Dario Fadda (STScI), Maxime Rizzo (NASA-GSFC)",
+    "sourceUrl": "https://www.stsci.edu/contents/media/images/01M8PYYY8JHFNCGTSHXPYW0YYF",
+    "dziManifest": "https://stsci-opo.org/STScI-01M8S7KHFSSGZG3Y26GBBRKDS8/manifest.dzi"
+  },
+  "textures": {
+    "hero": "galactic-core-2k.webp",
+    "full": "galactic-core-4k.webp",
+    "aspect": 1.7777777777777777
+  },
+  "bookmarks": [
+    {
+      "id": "sgr-a",
+      "label": "Sgr A* Core",
+      "x": 0.525,
+      "y": 0.505,
+      "zoom": 1.35,
+      "note": "Nuclear star cluster surrounding the 4M M☉ central black hole"
+    },
+    {
+      "id": "dust-vein",
+      "label": "Dark Dust Vein",
+      "x": 0.365,
+      "y": 0.785,
+      "zoom": 1.85,
+      "note": "Dense molecular cloud filament silhouette against 300M stars"
+    },
+    {
+      "id": "bright-beacon",
+      "label": "Foreground Beacon",
+      "x": 0.708,
+      "y": 0.088,
+      "zoom": 2.1,
+      "note": "Bright foreground star with Roman WFI 6-point diffraction spikes"
+    },
+    {
+      "id": "upper-rift",
+      "label": "Northern Rift",
+      "x": 0.388,
+      "y": 0.168,
+      "zoom": 1.75,
+      "note": "Extinction boundary contrasting blue foreground vs amber core stars"
+    }
+  ]
+}

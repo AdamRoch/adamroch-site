@@ -22,6 +22,11 @@ const WILDLIFE_LABELS: Record<WildlifeKind, string> = {
     <div class="container hero-inner">
       <div class="hero-top">
         <p class="eyebrow">{SITE.location}</p>
+        <a class="hero-lab-pill mono" href="/lab/galactic-core/">
+          <span class="lab-dot" aria-hidden="true"></span>
+          <span>Featured Lab · Galactic Core</span>
+          <span aria-hidden="true">↗</span>
+        </a>
       </div>
 
       <div class="hero-stage">
@@ -93,6 +98,33 @@ const WILDLIFE_LABELS: Record<WildlifeKind, string> = {
           )
         )}
       </div>
+
+      <a class="featured-lab-card" href="/lab/galactic-core/">
+        <div class="featured-lab-media">
+          <img
+            src="/roman/galactic-core-2k.webp"
+            alt="NASA Roman Space Telescope Galactic Center starfield preview"
+            loading="lazy"
+            decoding="async"
+          />
+          <div class="featured-lab-ring" aria-hidden="true"></div>
+        </div>
+        <div class="featured-lab-body">
+          <div class="featured-lab-kicker mono">
+            <span class="lab-dot" aria-hidden="true"></span>
+            <span>FEATURED LAB · WEBGL2 · NASA ROMAN WFI</span>
+          </div>
+          <h3 class="featured-lab-title serif">Roman // Galactic Core</h3>
+          <p class="featured-lab-desc">
+            Interactive gravitational microlensing across NASA’s Roman Space Telescope mosaic of Sagittarius A*. Steer a
+            binary Einstein ring, sweep near-IR filter bands, and watch the live photometric light curve.
+          </p>
+          <div class="featured-lab-foot mono">
+            <span>2K / 4K MOSAIC · REAL TELEMETRY</span>
+            <span class="featured-lab-cta">LAUNCH LAB →</span>
+          </div>
+        </div>
+      </a>
     </div>
   </section>
 
@@ -224,13 +256,50 @@ const WILDLIFE_LABELS: Record<WildlifeKind, string> = {
 
   .hero-top {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
+    gap: 0.75rem 1.25rem;
   }
 
   .hero-top .eyebrow {
     color: rgb(242 239 230 / 0.82);
     text-shadow: 0 1px 12px rgb(4 8 5 / 0.8);
+  }
+
+  .hero-lab-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.42rem 0.85rem;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--hairline-strong);
+    background: rgb(8 12 9 / 0.54);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    color: var(--ink-soft);
+    text-decoration: none;
+    transition:
+      border-color var(--dur-fast) var(--ease-ui),
+      color var(--dur-fast) var(--ease-ui),
+      background-color var(--dur-fast) var(--ease-ui),
+      transform var(--dur-fast) var(--ease-out);
+  }
+
+  .hero-lab-pill:hover {
+    border-color: rgb(230 195 115 / 0.65);
+    background: rgb(12 18 14 / 0.78);
+    color: var(--ink);
+    transform: translateY(-1px);
+  }
+
+  .lab-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--gold);
+    box-shadow: 0 0 10px rgb(230 195 115 / 0.8);
+    flex-shrink: 0;
   }
 
   .hero-stage {
@@ -400,6 +469,111 @@ const WILDLIFE_LABELS: Record<WildlifeKind, string> = {
 
   a.plate-card:hover .plate-arrow {
     color: var(--ink);
+  }
+
+  /* ————— featured lab card ————— */
+
+  .featured-lab-card {
+    margin-top: clamp(1.25rem, 2.2vw, 1.85rem);
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    border: 1px solid var(--hairline-strong);
+    border-radius: var(--radius-md);
+    background: var(--surface-glass);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    overflow: hidden;
+    text-decoration: none;
+    transition:
+      border-color var(--dur-ui) var(--ease-ui),
+      transform 280ms var(--ease-out),
+      background-color var(--dur-ui) var(--ease-ui);
+  }
+
+  .featured-lab-card:hover {
+    border-color: rgb(230 195 115 / 0.55);
+    background: var(--surface-glass-hover);
+    transform: translateY(-4px);
+  }
+
+  .featured-lab-media {
+    position: relative;
+    min-height: 15rem;
+    overflow: hidden;
+    background: #07080a;
+    border-right: 1px solid var(--hairline);
+  }
+
+  .featured-lab-media img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 650ms var(--ease-out);
+  }
+
+  .featured-lab-card:hover .featured-lab-media img {
+    transform: scale(1.035);
+  }
+
+  .featured-lab-ring {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(circle at 52% 50%, transparent 15%, rgb(230 195 115 / 0.24) 17.5%, transparent 20.5%),
+      linear-gradient(90deg, transparent 72%, rgb(9 14 10 / 0.55) 100%);
+  }
+
+  .featured-lab-body {
+    padding: clamp(1.35rem, 2.4vw, 2rem);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+
+  .featured-lab-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--gold);
+  }
+
+  .featured-lab-title {
+    font-size: clamp(1.8rem, 2.5vw, 2.45rem);
+    line-height: 1.04;
+    color: var(--ink);
+  }
+
+  .featured-lab-desc {
+    color: var(--ink-soft);
+    font-size: 0.93rem;
+    line-height: 1.58;
+    max-width: 54ch;
+  }
+
+  .featured-lab-foot {
+    margin-top: 0.65rem;
+    padding-top: 0.85rem;
+    border-top: 1px solid var(--hairline);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    color: var(--mute);
+  }
+
+  .featured-lab-cta {
+    color: var(--ink);
+    transition: transform var(--dur-fast) var(--ease-out);
+  }
+
+  .featured-lab-card:hover .featured-lab-cta {
+    color: var(--gold);
+    transform: translateX(3px);
   }
 
   /* ————— experience ledger ————— */
@@ -677,6 +851,16 @@ const WILDLIFE_LABELS: Record<WildlifeKind, string> = {
 
     .folio-grid {
       grid-template-columns: 1fr;
+    }
+
+    .featured-lab-card {
+      grid-template-columns: 1fr;
+    }
+
+    .featured-lab-media {
+      min-height: 13.5rem;
+      border-right: 0;
+      border-bottom: 1px solid var(--hairline);
     }
 
     .exp-row {

@@ -1,7 +1,13 @@
 ---
+import fs from 'node:fs';
+import path from 'node:path';
 import '../../styles/global.css';
 import { SITE } from '../../data/site';
-import plateMeta from '../../../public/roman/galactic-core.json';
+import type { PlateMetadata } from '../../lib/roman-lens';
+
+const plateMeta = JSON.parse(
+  fs.readFileSync(path.resolve('public/roman/galactic-core.json'), 'utf8')
+) as PlateMetadata;
 
 const title = `Roman // Galactic Core · ${SITE.name}`;
 const description =
@@ -239,9 +245,13 @@ const canonicalUrl = new URL('/lab/galactic-core/', SITE.url).toString();
       </div>
     </section>
 
+    <script type="application/json" id="roman-plate-meta" set:html={JSON.stringify(plateMeta)}></script>
+
     <script>
-      import { RomanLensEngine, type FilterBandId, type LensMode } from '../../lib/roman-lens';
-      import meta from '../../../public/roman/galactic-core.json';
+      import { RomanLensEngine, type FilterBandId, type LensMode, type PlateMetadata } from '../../lib/roman-lens';
+
+      const metaEl = document.getElementById('roman-plate-meta');
+      const meta = metaEl?.textContent ? (JSON.parse(metaEl.textContent) as PlateMetadata) : null;
 
       const canvas = document.getElementById('roman-canvas') as HTMLCanvasElement | null;
       const raEl = document.querySelector<HTMLElement>('[data-ra]');
@@ -259,7 +269,43 @@ const canonicalUrl = new URL('/lab/galactic-core/', SITE.url).toString();
       let currentZoom = 1.25;
       let causticsOn = false;
 
-      if (canvas) {
+      const hudEls = Array.from(document.querySelectorAll<HTMLElement>('[data-hud]'));
+      const restoreBtn = document.querySelector<HTMLButtonElement>('[data-action="show-hud"]');
+      const infoPanel = document.getElementById('lab-info');
+      const infoBtn = document.querySelector<HTMLButtonElement>('[data-action="info"]');
+
+      const setHudHidden = (hidden: boolean) => {
+        for (const el of hudEls) el.hidden = hidden;
+        if (restoreBtn) restoreBtn.hidden = !hidden;
+        if (hidden && infoPanel) {
+          infoPanel.hidden = true;
+          infoBtn?.setAttribute('aria-expanded', 'false');
+        }
+      };
+
+      document.querySelector('[data-action="toggle-hud"]')?.addEventListener('click', () => setHudHidden(true));
+      restoreBtn?.addEventListener('click', () => setHudHidden(false));
+
+      const toggleInfo = (open?: boolean) => {
+        if (!infoPanel) return;
+        const next = open ?? infoPanel.hidden;
+        infoPanel.hidden = !next;
+        infoBtn?.setAttribute('aria-expanded', String(next));
+      };
+
+      infoBtn?.addEventListener('click', () => toggleInfo());
+      document.querySelector('[data-action="close-info"]')?.addEventListener('click', () => toggleInfo(false));
+
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && infoPanel && !infoPanel.hidden) {
+          toggleInfo(false);
+        } else if (e.key === 'h' || e.key === 'H') {
+          if (document.activeElement?.tagName === 'INPUT') return;
+          setHudHidden(!hudEls[0]?.hidden);
+        }
+      });
+
+      if (canvas && meta) {
         const engine = new RomanLensEngine({
           canvas,
           heroTextureUrl: `/roman/${meta.textures.hero}`,
@@ -379,44 +425,6 @@ const canonicalUrl = new URL('/lab/galactic-core/', SITE.url).toString();
         fullResBtn?.addEventListener('click', () => {
           if (qualityEl) qualityEl.textContent = 'LOADING 4K…';
           engine.upgradeToFullResolution();
-        });
-
-        // HUD visibility toggle
-        const hudEls = Array.from(document.querySelectorAll<HTMLElement>('[data-hud]'));
-        const restoreBtn = document.querySelector<HTMLButtonElement>('[data-action="show-hud"]');
-        const infoPanel = document.getElementById('lab-info');
-        const infoBtn = document.querySelector<HTMLButtonElement>('[data-action="info"]');
-
-        const setHudHidden = (hidden: boolean) => {
-          for (const el of hudEls) el.hidden = hidden;
-          if (restoreBtn) restoreBtn.hidden = !hidden;
-          if (hidden && infoPanel) {
-            infoPanel.hidden = true;
-            infoBtn?.setAttribute('aria-expanded', 'false');
-          }
-        };
-
-        document.querySelector('[data-action="toggle-hud"]')?.addEventListener('click', () => setHudHidden(true));
-        restoreBtn?.addEventListener('click', () => setHudHidden(false));
-
-        // Info drawer toggle
-        const toggleInfo = (open?: boolean) => {
-          if (!infoPanel) return;
-          const next = open ?? infoPanel.hidden;
-          infoPanel.hidden = !next;
-          infoBtn?.setAttribute('aria-expanded', String(next));
-        };
-
-        infoBtn?.addEventListener('click', () => toggleInfo());
-        document.querySelector('[data-action="close-info"]')?.addEventListener('click', () => toggleInfo(false));
-
-        window.addEventListener('keydown', (e) => {
-          if (e.key === 'Escape' && infoPanel && !infoPanel.hidden) {
-            toggleInfo(false);
-          } else if (e.key === 'h' || e.key === 'H') {
-            if (document.activeElement?.tagName === 'INPUT') return;
-            setHudHidden(!hudEls[0]?.hidden);
-          }
         });
 
         window.addEventListener('pagehide', () => engine.dispose());
